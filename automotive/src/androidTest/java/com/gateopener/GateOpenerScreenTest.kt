@@ -62,7 +62,7 @@ class GateOpenerScreenTest {
     @Test
     fun gridReflectsVisibilityOrderActionAndIconChangesFromThePhone() =
         withScreen(StoredSettings(connection, listOf(gate, light))) { screen, repository ->
-            assertEquals("Devices", (screen.onGetTemplate() as GridTemplate).title.toString())
+            assertEquals("Devices", (screen.onGetTemplate() as GridTemplate).header?.title.toString())
             assertEquals(listOf("Gate", "Driveway"), screen.tiles().map { it.title.toString() })
             assertEquals("Open", screen.tiles().first().text.toString())
             repository.move(light.id, -1)
@@ -88,8 +88,8 @@ class GateOpenerScreenTest {
             val next = manager.top as GateOpenerScreen
             ScreenController(next).moveToState(Lifecycle.State.RESUMED)
             val grid = next.onGetTemplate() as GridTemplate
-            assertEquals(Action.BACK, grid.headerAction)
-            assertNull(grid.actionStrip)
+            assertEquals(Action.BACK, grid.header?.startHeaderAction)
+            assertTrue(requireNotNull(grid.header).endHeaderActions.isEmpty())
             assertEquals("Gate 7", next.tiles().single().title.toString())
             manager.pop()
             assertSame(screen, manager.top)
@@ -100,12 +100,12 @@ class GateOpenerScreenTest {
     fun pageSelectorRespectsApiOneLimitsAndBackReturnsThroughTheSelector() =
         withScreen(settingsWithGates(43)) { screen, repository ->
             val manager = screen.screenManager
-            assertTrue((screen.onGetTemplate() as GridTemplate).title.toString().contains("42 of 43"))
+            assertTrue((screen.onGetTemplate() as GridTemplate).header?.title.toString().contains("42 of 43"))
             screen.clickMore()
             val selector = manager.top
             ScreenController(selector).moveToState(Lifecycle.State.RESUMED)
             val list = selector.onGetTemplate() as ListTemplate
-            assertEquals(Action.BACK, list.headerAction)
+            assertEquals(Action.BACK, list.header?.startHeaderAction)
             val rows = requireNotNull(list.singleList).items.map { it as Row }
             assertEquals((2..7).map { "Page $it" }, rows.map { it.title.toString() })
             requireNotNull(rows.last().onClickDelegate).sendClick(object : OnDoneCallback {})
@@ -121,6 +121,20 @@ class GateOpenerScreenTest {
             manager.pop()
             assertSame(screen, manager.top)
             assertNotNull((screen.onGetTemplate() as GridTemplate).singleList?.noItemsMessage)
+            assertTrue(api.commands.isEmpty())
+        }
+
+    @Test
+    fun apiSevenHeadersKeepMoreAndBackActions() =
+        withScreen(settingsWithGates(43), CarAppApiLevels.LEVEL_7) { screen, _ ->
+            val grid = screen.onGetTemplate() as GridTemplate
+            assertEquals(Action.APP_ICON, grid.header?.startHeaderAction)
+            screen.clickMore()
+            val selector = screen.screenManager.top
+            ScreenController(selector).moveToState(Lifecycle.State.RESUMED)
+            val list = selector.onGetTemplate() as ListTemplate
+            assertEquals(Action.BACK, list.header?.startHeaderAction)
+            assertTrue(requireNotNull(list.header).endHeaderActions.isEmpty())
             assertTrue(api.commands.isEmpty())
         }
 
@@ -155,7 +169,7 @@ class GateOpenerScreenTest {
     )
 
     private fun GateOpenerScreen.clickMore() {
-        val more = requireNotNull((onGetTemplate() as GridTemplate).actionStrip).actions.single()
+        val more = requireNotNull((onGetTemplate() as GridTemplate).header).endHeaderActions.single()
         assertEquals("More", more.title.toString())
         requireNotNull(more.onClickDelegate).sendClick(object : OnDoneCallback {})
     }
@@ -163,6 +177,7 @@ class GateOpenerScreenTest {
     @SuppressLint("RestrictedApi")
     private fun withScreen(
         settings: StoredSettings,
+        carApiLevel: Int = CarAppApiLevels.LEVEL_1,
         test: suspend (GateOpenerScreen, GateRepository) -> Unit
     ) = runBlocking {
         withContext(Dispatchers.Main.immediate) {
@@ -177,7 +192,7 @@ class GateOpenerScreenTest {
             val context = InstrumentationRegistry.getInstrumentation().targetContext
             val car = TestCarContext.createCarContext(context)
             // TestCarContext has no real host to negotiate the Car API level.
-            car.updateHandshakeInfo(HandshakeInfo("test.host", CarAppApiLevels.LEVEL_1))
+            car.updateHandshakeInfo(HandshakeInfo("test.host", carApiLevel))
             val screen = GateOpenerScreen(car, repository)
             val controller = ScreenController(screen).moveToState(Lifecycle.State.RESUMED)
             try {

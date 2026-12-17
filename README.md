@@ -67,21 +67,31 @@ is corrupted, set up the connection and shortcuts again.
 
 ## Build and test
 
-Install Android SDK 35 and a JDK compatible with Android Gradle Plugin 8.9, such as JDK 17.
+Install Android SDK Platform 36 and a JDK compatible with Android Gradle Plugin 8.9, such as JDK 17.
+For IDE builds, use [Android Studio Meerkat 2024.3.1 Patch 1 or later](https://developer.android.com/studio/releases#api-level-support).
+
 From the project directory on Windows, run the following command.
 
 ```powershell
-.\gradlew.bat testDebugUnitTest lintDebug assembleDebug assembleRelease
+.\gradlew.bat testDebugUnitTest lintDebug assembleDebug assembleRelease :automotive:bundleRelease
 ```
 
 The debug APK is written to `automotive/build/outputs/apk/debug/automotive-debug.apk`.
-Sign the release APK with your own key. To update an existing installation, use the same
-signing key as the installed APK.
+The command also builds an unsigned release APK and an unsigned Android App Bundle at
+`automotive/build/outputs/bundle/release/automotive-release.aab`.
 
 With a dedicated Android emulator running, use `.\gradlew.bat connectedDebugAndroidTest`
 to run the instrumented tests. The test suite uses a local HTTPS server and test doubles,
 including `TestCarContext` for Android Auto templates. It requires no private credentials
 or access to your Home Assistant server.
+
+## Publish to Google Play internal testing
+
+1. Check that `versionCode` in `automotive/build.gradle.kts` is higher than the last code
+   uploaded to Google Play.
+2. In Android Studio, sync the project and choose **Build → Generate Signed Bundle / APK → Android App Bundle**.
+3. Select the `automotive` module, use the existing upload key and its alias, and build the `release` variant.
+4. Upload the signed `.aab` from the destination you selected to the internal testing track in Play Console.
 
 [Home Assistant REST API](https://contributors.home-assistant.io/core/internals/rest-api/) ·
 [Cover actions](https://www.home-assistant.io/integrations/cover/) ·

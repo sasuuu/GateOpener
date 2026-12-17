@@ -6,17 +6,20 @@ plugins {
 
 android {
     namespace = "com.gateopener"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.gateopener"
         minSdk = 28
-        targetSdk = 35
-        versionCode = 9
-        versionName = "9.0"
-        resourceConfigurations += "en"
+        targetSdk = 36
+        versionCode = 10
+        versionName = "10.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+    }
+
+    androidResources {
+        localeFilters += "en"
     }
 
     compileOptions {

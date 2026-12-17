@@ -1,46 +1,27 @@
-import java.util.Properties
-
 plugins {
     alias(libs.plugins.androidApplication)
     alias(libs.plugins.jetbrainsKotlinAndroid)
+    alias(libs.plugins.kotlinSerialization)
 }
 
 android {
     namespace = "com.gateopener"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.gateopener"
         minSdk = 28
-        targetSdk = 35
-        versionCode = 6
-        versionName = "6.0"
+        targetSdk = 36
+        versionCode = 10
+        versionName = "10.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
-    val localProperties = Properties()
-    val localPropertiesFile = File(rootDir, "secrets.properties")
-    if (localPropertiesFile.exists() && localPropertiesFile.isFile){
-        localPropertiesFile.inputStream().use {
-            localProperties.load(it)
-        }
+    androidResources {
+        localeFilters += "en"
     }
 
-    buildTypes {
-        release {
-            isMinifyEnabled = false
-            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
-            buildConfigField("String", "API_KEY", localProperties.getProperty("API_KEY"))
-            buildConfigField("String", "SERVICE_ADDRESS", localProperties.getProperty("SERVICE_ADDRESS"))
-            buildConfigField("String", "SERVICE_ENDPOINT", localProperties.getProperty("SERVICE_ENDPOINT"))
-        }
-        debug {
-            buildConfigField("String", "API_KEY", localProperties.getProperty("API_KEY"))
-            buildConfigField("String", "SERVICE_ADDRESS", localProperties.getProperty("SERVICE_ADDRESS"))
-            buildConfigField("String", "SERVICE_ENDPOINT", localProperties.getProperty("SERVICE_ENDPOINT"))
-        }
-    }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
@@ -49,18 +30,40 @@ android {
         jvmTarget = "11"
     }
     buildFeatures {
-        buildConfig = true
+        compose = true
+    }
+    composeOptions {
+        kotlinCompilerExtensionVersion = "1.5.2"
     }
 }
 
 dependencies {
-    implementation("androidx.car.app:app:1.2.0")
-    implementation("androidx.car.app:app-projected:1.2.0")
-    implementation("com.squareup.okhttp3:okhttp:4.12.0")
-
+    implementation(libs.car.app)
+    implementation(libs.car.projected)
+    implementation(libs.okhttp)
+    implementation(libs.coroutines.android)
+    implementation(libs.serialization.json)
+    implementation(libs.datastore)
+    implementation(libs.activity.compose)
+    implementation(libs.lifecycle.runtime.ktx)
+    implementation(libs.lifecycle.runtime.compose)
+    implementation(libs.lifecycle.viewmodel.ktx)
+    implementation(platform(libs.compose.bom))
+    implementation(libs.compose.material3)
+    implementation(libs.compose.icons)
     implementation(libs.androidx.core.ktx)
-    implementation(libs.androidx.appcompat)
+
     testImplementation(libs.junit)
+    testImplementation(libs.mockwebserver)
+    testImplementation(libs.okhttp.tls)
+    testImplementation(libs.coroutines.test)
+    androidTestImplementation(platform(libs.compose.bom))
+    androidTestImplementation(libs.compose.ui.test.junit)
+    androidTestImplementation(libs.car.testing) {
+        // Instrumentation uses Android's own looper, including during Compose tests.
+        exclude(group = "org.robolectric")
+    }
+    debugImplementation(libs.compose.ui.test.manifest)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
 }

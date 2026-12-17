@@ -1,3 +1,29 @@
 <resources>
-    <string name="app_name">GateOpener</string>
+    <string name="app_name" translatable="false">GateOpener</string>
+    <string name="settings">Settings</string>
+    <string name="add_device">Add device</string>
+    <string name="edit_device">Edit device</string>
+    <string name="cancel">Cancel</string>
+    <string name="remove">Remove</string>
+    <string name="retry">Retry</string>
+    <string name="refresh">Refresh</string>
+    <string name="connection_saved">Connection saved</string>
+
+    <!-- Device actions and icons shared by the phone and Android Auto. -->
+    <string name="action_open">Open</string>
+    <string name="action_close">Close</string>
+    <string name="action_stop">Stop</string>
+    <string name="action_toggle">Toggle</string>
+    <string name="action_turn_on">Turn on</string>
+    <string name="action_turn_off">Turn off</string>
+    <string name="action_press">Press</string>
+    <string name="action_activate">Activate</string>
+    <string name="action_run">Run</string>
+    <string name="icon_gate">Gate</string>
+    <string name="icon_garage">Garage</string>
+    <string name="icon_light">Light</string>
+    <string name="icon_power">Power</string>
+    <string name="icon_button">Button</string>
+    <string name="icon_scene">Scene</string>
+    <string name="icon_script">Script</string>
 </resources>

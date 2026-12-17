@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="car_devices">Devices</string>
+    <string name="car_devices_page">Devices · %1$d/%2$d</string>
+    <string name="car_devices_visible">Devices · %1$d of %2$d</string>
+    <string name="car_more">More</string>
+    <string name="car_more_devices">More devices</string>
+    <string name="car_page">Page %1$d</string>
+    <string name="car_settings_error">Could not load settings. When parked, check GateOpener on your phone.</string>
+    <string name="car_connect">When parked, connect to Home Assistant in GateOpener on your phone.</string>
+    <string name="car_choose_devices">When parked, choose devices for Android Auto in GateOpener on your phone.</string>
+    <string name="car_devices_changed">The device list has changed. Go back to the previous screen.</string>
+</resources>

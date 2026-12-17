@@ -1,0 +1,22 @@
+<resources>
+    <string name="settings_connection">Connection</string>
+    <string name="settings_back">Back</string>
+    <string name="settings_home_assistant" translatable="false">Home Assistant</string>
+    <string name="settings_server_hint">Enter the HTTPS address you use away from your home Wi-Fi. Leave off the /api/ suffix.</string>
+    <string name="settings_server">Server address</string>
+    <string name="settings_server_example" translatable="false">https://ha.example.com</string>
+    <string name="settings_token">Access token</string>
+    <string name="settings_new_token">New token</string>
+    <string name="settings_token_hint">In Home Assistant, open your profile and go to Security to create a long-lived access token for GateOpener.</string>
+    <string name="settings_saved_token_hint">Leave this field blank to use your saved token.</string>
+    <string name="settings_new_server_hint">Changing servers requires a new token and removes your current shortcuts.</string>
+    <string name="settings_success">Connection successful</string>
+    <string name="settings_test">Test connection</string>
+    <string name="settings_save">Verify and save</string>
+    <string name="settings_remove">Remove connection</string>
+    <string name="settings_change_title">Change server?</string>
+    <string name="settings_change_description">Once connected, GateOpener will replace your token and remove all shortcuts for the previous server.</string>
+    <string name="settings_change">Change server</string>
+    <string name="settings_remove_title">Remove connection?</string>
+    <string name="settings_remove_description">This removes your token and all shortcuts from this phone. Your devices in Home Assistant will stay as they are.</string>
+</resources>

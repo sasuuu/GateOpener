@@ -1,0 +1,45 @@
+<resources>
+    <string name="welcome_title">Your home in Android Auto</string>
+    <string name="welcome_description">Connect to Home Assistant to control your gate, garage door, and lights from your phone or car display.</string>
+    <string name="connect_home_assistant">Connect to Home Assistant</string>
+    <string name="first_device_title">Add your first device</string>
+    <string name="first_device_description">Choose a Home Assistant device and assign an action to its Android Auto tile.</string>
+
+    <string name="my_devices">My devices</string>
+    <string name="android_auto_count">Shown in Android Auto · %1$d of %2$d</string>
+    <string name="device_options">Options for %1$s</string>
+    <string name="edit">Edit</string>
+    <string name="move_up">Move up</string>
+    <string name="move_down">Move down</string>
+    <string name="android_auto" translatable="false">Android Auto</string>
+    <string name="phone_only">Phone only</string>
+    <string name="confirm_command">Run “%1$s” in Home Assistant?</string>
+
+    <string name="state_no_data">No status available</string>
+    <string name="state_closed">Closed</string>
+    <string name="state_open">Open</string>
+    <string name="state_opening">Opening</string>
+    <string name="state_closing">Closing</string>
+    <string name="device_state_on">On</string>
+    <string name="device_state_off">Off</string>
+    <string name="state_unavailable">Unavailable</string>
+    <string name="state_unknown">Unknown</string>
+
+    <string name="device_entity">Home Assistant entity</string>
+    <string name="change_entity">Change</string>
+    <string name="entity_missing">Entity not found. Refresh the list or choose another entity.</string>
+    <string name="tile_name">Tile name</string>
+    <string name="device_action">Action</string>
+    <string name="cover_toggle_warning">Toggle can also close or stop the gate.</string>
+    <string name="choose_supported_action">Choose a supported action.</string>
+    <string name="device_icon">Icon · %1$s</string>
+    <string name="show_in_android_auto">Show in Android Auto</string>
+    <string name="save_device">Save device</string>
+    <string name="remove_device">Remove device</string>
+    <string name="remove_device_title">Remove “%1$s”?</string>
+    <string name="remove_device_description">This removes the shortcut from GateOpener. The entity will stay in Home Assistant.</string>
+    <string name="search_entities">Search by name or entity ID</string>
+    <string name="no_supported_entities">No supported entities found. Check your permissions in Home Assistant.</string>
+    <string name="no_search_results">No matches. Try a different name or entity ID.</string>
+    <string name="entity_offline">Offline</string>
+</resources>

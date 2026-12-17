@@ -15,12 +15,15 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.gateopener.R
 import com.gateopener.model.Device
 import com.gateopener.model.DeviceAction
 import com.gateopener.model.DeviceIcon
@@ -57,38 +60,38 @@ fun DeviceEditor(model: GateViewModel, original: Device?) {
         Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Text("Encja Home Assistant", fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.device_entity), fontWeight = FontWeight.Bold)
         Surface(
             onClick = { picking = true }, shape = MaterialTheme.shapes.large,
             modifier = Modifier.fillMaxWidth(), enabled = !model.working
         ) {
             Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(selected.orEmpty(), Modifier.weight(1f))
-                Text("Zmień", color = MaterialTheme.colorScheme.primary)
+                Text(stringResource(R.string.change_entity), color = MaterialTheme.colorScheme.primary)
             }
         }
         if (entity == null && !model.loading) {
-            ErrorText(model.catalogError ?: "Nie znaleziono tej encji. Odśwież listę lub wybierz inną.")
+            ErrorText(model.catalogError?.resolve(LocalContext.current) ?: stringResource(R.string.entity_missing))
         }
         OutlinedTextField(
             name, { name = it.take(40) }, Modifier.fillMaxWidth().testTag("deviceName"),
-            label = { Text("Nazwa kafelka") }, singleLine = true
+            label = { Text(stringResource(R.string.tile_name)) }, singleLine = true
         )
-        Text("Akcja", fontWeight = FontWeight.Bold)
+        Text(stringResource(R.string.device_action), fontWeight = FontWeight.Bold)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             actions.forEach { option ->
-                FilterChip(action == option, { action = option }, { Text(option.label) })
+                FilterChip(action == option, { action = option }, { Text(stringResource(option.labelRes)) })
             }
         }
         if (action == DeviceAction.COVER_TOGGLE) {
-            Text("Przełączenie może też zamknąć lub zatrzymać bramę.", style = MaterialTheme.typography.bodyMedium)
+            Text(stringResource(R.string.cover_toggle_warning), style = MaterialTheme.typography.bodyMedium)
         }
-        if (entity != null && action !in actions) ErrorText("Wybierz obsługiwaną akcję.")
-        Text("Ikona · ${icon.label}", fontWeight = FontWeight.Bold)
+        if (entity != null && action !in actions) ErrorText(stringResource(R.string.choose_supported_action))
+        Text(stringResource(R.string.device_icon, stringResource(icon.labelRes)), fontWeight = FontWeight.Bold)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
             DeviceIcon.values().forEach { option ->
                 FilledIconToggleButton(icon == option, { icon = option }) {
-                    Icon(painterResource(option.drawable), option.label)
+                    Icon(painterResource(option.drawable), stringResource(option.labelRes))
                 }
             }
         }
@@ -96,10 +99,10 @@ fun DeviceEditor(model: GateViewModel, original: Device?) {
             Modifier.fillMaxWidth().toggleable(visible, role = Role.Switch) { visible = it },
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Text("Pokaż w Android Auto", Modifier.weight(1f))
+            Text(stringResource(R.string.show_in_android_auto), Modifier.weight(1f))
             Switch(visible, null)
         }
-        model.formError?.let { ErrorText(it) }
+        model.formError?.let { ErrorText(it.resolve(LocalContext.current)) }
         Button(
             {
                 model.save(
@@ -111,16 +114,17 @@ fun DeviceEditor(model: GateViewModel, original: Device?) {
             },
             Modifier.fillMaxWidth().heightIn(min = 52.dp),
             enabled = name.isNotBlank() && selected != null && action in actions && !model.working
-        ) { Text("Zapisz urządzenie") }
+        ) { Text(stringResource(R.string.save_device)) }
         if (original != null) {
             TextButton({ removing = true }, Modifier.fillMaxWidth(), enabled = !model.working) {
-                Text("Usuń urządzenie", color = MaterialTheme.colorScheme.error)
+                Text(stringResource(R.string.remove_device), color = MaterialTheme.colorScheme.error)
             }
         }
     }
     if (removing && original != null) ConfirmDialog(
-        "Usunąć „${original.name}”?", "Zniknie tylko skrót w GateOpener. Encja pozostanie w Home Assistant.",
-        "Usuń", { removing = false }, { model.remove(original) }
+        stringResource(R.string.remove_device_title, original.name),
+        stringResource(R.string.remove_device_description),
+        stringResource(R.string.remove), { removing = false }, { model.remove(original) }
     )
 }
 
@@ -136,18 +140,18 @@ private fun EntityPicker(model: GateViewModel, choose: (HomeEntity) -> Unit) {
     Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
         OutlinedTextField(
             search, { search = it }, Modifier.fillMaxWidth().padding(vertical = 10.dp),
-            label = { Text("Szukaj nazwy lub encji") }, singleLine = true,
+            label = { Text(stringResource(R.string.search_entities)) }, singleLine = true,
             leadingIcon = { Icon(Icons.Default.Search, null) }
         )
+        val error = model.catalogError
         when {
             model.loading -> LinearProgressIndicator(Modifier.fillMaxWidth())
-            model.catalogError != null -> {
-                ErrorText(model.catalogError.orEmpty())
-                TextButton(model::refresh) { Text("Spróbuj ponownie") }
+            error != null -> {
+                ErrorText(error.resolve(LocalContext.current))
+                TextButton(model::refresh) { Text(stringResource(R.string.retry)) }
             }
             results.isEmpty() -> Text(
-                if (search.isBlank()) "Brak obsługiwanych encji. Sprawdź uprawnienia w Home Assistant."
-                else "Brak wyników. Spróbuj innej nazwy."
+                stringResource(if (search.isBlank()) R.string.no_supported_entities else R.string.no_search_results)
             )
             else -> LazyColumn(
                 contentPadding = PaddingValues(vertical = 8.dp),
@@ -165,7 +169,9 @@ private fun EntityPicker(model: GateViewModel, choose: (HomeEntity) -> Unit) {
                                 Text(item.entityId, style = MaterialTheme.typography.bodySmall,
                                     overflow = TextOverflow.Ellipsis, maxLines = 2)
                             }
-                            if (item.state == "unavailable") Text("Offline", color = MaterialTheme.colorScheme.error)
+                            if (item.state == "unavailable") {
+                                Text(stringResource(R.string.entity_offline), color = MaterialTheme.colorScheme.error)
+                            }
                         }
                     }
                 }

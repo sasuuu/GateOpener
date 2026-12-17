@@ -30,8 +30,8 @@ class SettingsStorageTest {
     private val settings = StoredSettings(
         connection,
         listOf(
-            Device("b", "Światło", "light.driveway", DeviceAction.LIGHT_ON, showInAndroidAuto = false),
-            Device("a", "Brama", "cover.gate", DeviceAction.COVER_OPEN)
+            Device("b", "Light", "light.driveway", DeviceAction.LIGHT_ON, showInAndroidAuto = false),
+            Device("a", "Gate", "cover.gate", DeviceAction.COVER_OPEN)
         )
     )
 

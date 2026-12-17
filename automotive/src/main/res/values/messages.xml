@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="error_invalid_address">Enter the Home Assistant HTTPS address without credentials, query parameters, or a fragment.</string>
+    <string name="error_invalid_action">Choose an action that matches the entity.</string>
+    <string name="error_token_format">Enter a valid Home Assistant access token.</string>
+    <string name="error_invalid_response">Unexpected response from Home Assistant. Check the server address.</string>
+    <string name="error_http_redirect">The server redirected the request. Enter the final HTTPS address.</string>
+    <string name="error_invalid_token">Home Assistant rejected the token. Check it in GateOpener settings.</string>
+    <string name="error_access_denied">Your Home Assistant account lacks permission for this request.</string>
+    <string name="error_not_found">Home Assistant could not find the API endpoint or action.</string>
+    <string name="error_http">Home Assistant returned an error (HTTP %1$d).</string>
+    <string name="error_tls">Could not establish a secure HTTPS connection.</string>
+    <string name="error_command_unconfirmed">No confirmation received. Check the device before trying again.</string>
+    <string name="error_timeout">Home Assistant took too long to respond.</string>
+    <string name="error_connection">Could not reach Home Assistant. Check the server address and network connection.</string>
+
+    <string name="error_read_settings">Could not load settings from your phone.</string>
+    <string name="error_write_settings">Could not save settings on your phone.</string>
+    <string name="error_new_server_token">Enter a new token for this server.</string>
+    <string name="error_token_required">Enter your access token.</string>
+    <string name="error_confirm_server">Confirm the server change.</string>
+    <string name="error_settings_changed">The settings changed. Try again.</string>
+    <string name="error_refresh_devices">The connection changed. Refresh the device list.</string>
+    <string name="error_invalid_device">Check the device name and action.</string>
+    <string name="error_setup_required">Set up Home Assistant in GateOpener on your phone.</string>
+    <string name="error_devices_changed">The device list has changed.</string>
+    <string name="command_pending">A command is already in progress for this device.</string>
+    <string name="command_accepted">Home Assistant accepted “%1$s” for %2$s.</string>
+</resources>

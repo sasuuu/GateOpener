@@ -14,8 +14,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.LineBreak
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.gateopener.R
@@ -42,9 +45,13 @@ fun DevicesScreen(model: GateViewModel, state: GateState) {
                 }
             } else {
                 item {
-                    Text("Moje urządzenia", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
                     Text(
-                        "W Android Auto · ${devices.count { it.showInAndroidAuto }} z ${devices.size}",
+                        stringResource(R.string.my_devices),
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        stringResource(R.string.android_auto_count, devices.count { it.showInAndroidAuto }, devices.size),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(vertical = 6.dp)
                     )
@@ -52,8 +59,8 @@ fun DevicesScreen(model: GateViewModel, state: GateState) {
             }
             model.catalogError?.let { message ->
                 item {
-                    ErrorText(message)
-                    TextButton(model::refresh) { Text("Spróbuj ponownie") }
+                    ErrorText(message.resolve(LocalContext.current))
+                    TextButton(model::refresh) { Text(stringResource(R.string.retry)) }
                 }
             }
             itemsIndexed(devices, key = { _, device -> device.id }) { index, device ->
@@ -75,14 +82,15 @@ fun DevicesScreen(model: GateViewModel, state: GateState) {
             ) {
                 Icon(Icons.Default.Add, null)
                 Spacer(Modifier.width(8.dp))
-                Text("Dodaj urządzenie")
+                Text(stringResource(R.string.add_device))
             }
         }
     }
     pending?.let { device ->
+        val action = stringResource(device.action.labelRes)
         ConfirmDialog(
-            device.name, "Wykonać polecenie „${device.action.label}” w Home Assistant?",
-            device.action.label, { pending = null }, { model.execute(device) }
+            device.name, stringResource(R.string.confirm_command, action),
+            action, { pending = null }, { model.execute(device) }
         )
     }
 }
@@ -101,13 +109,12 @@ private fun Welcome(configured: Boolean, start: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(14.dp)
             ) {
                 Text(
-                    if (configured) "Dodaj pierwsze urządzenie" else "Twój dom w Android Auto",
-                    style = MaterialTheme.typography.headlineMedium,
+                    stringResource(if (configured) R.string.first_device_title else R.string.welcome_title),
+                    style = MaterialTheme.typography.headlineMedium.copy(lineBreak = LineBreak.Heading),
                     fontWeight = FontWeight.Bold, color = Color.White
                 )
                 Text(
-                    if (configured) "Wybierz urządzenie z Home Assistant i przypisz akcję do kafelka w samochodzie."
-                    else "Połącz Home Assistant, aby sterować bramą, garażem i oświetleniem z telefonu lub ekranu auta.",
+                    stringResource(if (configured) R.string.first_device_description else R.string.welcome_description),
                     color = Color(0xFFD6EEE4)
                 )
                 Button(
@@ -116,7 +123,10 @@ private fun Welcome(configured: Boolean, start: () -> Unit) {
                         containerColor = Color(0xFFC0F5D6), contentColor = Color(0xFF003A2D)
                     )
                 ) {
-                    Text(if (configured) "Dodaj urządzenie" else "Połącz z Home Assistant", fontWeight = FontWeight.Bold)
+                    Text(
+                        stringResource(if (configured) R.string.add_device else R.string.connect_home_assistant),
+                        fontWeight = FontWeight.Bold
+                    )
                 }
             }
         }
@@ -138,22 +148,28 @@ private fun DeviceCard(
                 Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                     Text(device.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     Text(
-                        entity?.stateLabel ?: "Brak danych o stanie",
+                        entity?.stateLabel() ?: stringResource(R.string.state_no_data),
                         style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
                 Box {
-                    IconButton({ menu = true }) { Icon(Icons.Default.MoreVert, "Opcje ${device.name}") }
+                    IconButton({ menu = true }) {
+                        Icon(Icons.Default.MoreVert, stringResource(R.string.device_options, device.name))
+                    }
                     DropdownMenu(menu, { menu = false }) {
-                        DropdownMenuItem({ Text("Edytuj") }, { menu = false; edit() })
-                        DropdownMenuItem({ Text("Przesuń w górę") }, { menu = false; move(-1) }, enabled = canMoveUp)
-                        DropdownMenuItem({ Text("Przesuń w dół") }, { menu = false; move(1) }, enabled = canMoveDown)
+                        DropdownMenuItem({ Text(stringResource(R.string.edit)) }, { menu = false; edit() })
+                        DropdownMenuItem(
+                            { Text(stringResource(R.string.move_up)) }, { menu = false; move(-1) }, enabled = canMoveUp
+                        )
+                        DropdownMenuItem(
+                            { Text(stringResource(R.string.move_down)) }, { menu = false; move(1) }, enabled = canMoveDown
+                        )
                     }
                 }
             }
             Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    if (device.showInAndroidAuto) "Android Auto" else "Tylko telefon",
+                    stringResource(if (device.showInAndroidAuto) R.string.android_auto else R.string.phone_only),
                     Modifier.weight(1f), style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant, overflow = TextOverflow.Ellipsis
                 )
@@ -162,22 +178,25 @@ private fun DeviceCard(
                         (entity == null || device.action in entity.actions)
                 ) {
                     if (busy) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                    else Text(device.action.label)
+                    else Text(stringResource(device.action.labelRes))
                 }
             }
         }
     }
 }
 
-val HomeEntity.stateLabel: String
-    get() = when (state) {
-        "closed" -> "Zamknięte"
-        "open" -> "Otwarte"
-        "opening" -> "Otwieranie"
-        "closing" -> "Zamykanie"
-        "on" -> "Włączone"
-        "off" -> "Wyłączone"
-        "unavailable" -> "Niedostępne"
-        "unknown" -> "Stan nieznany"
-        else -> if (entityId.startsWith("button.") || entityId.startsWith("scene.")) "Akcja" else state
+@Composable
+private fun HomeEntity.stateLabel(): String {
+    val label = when (state) {
+        "closed" -> R.string.state_closed
+        "open" -> R.string.state_open
+        "opening" -> R.string.state_opening
+        "closing" -> R.string.state_closing
+        "on" -> R.string.device_state_on
+        "off" -> R.string.device_state_off
+        "unavailable" -> R.string.state_unavailable
+        "unknown" -> R.string.state_unknown
+        else -> if (entityId.startsWith("button.") || entityId.startsWith("scene.")) R.string.device_action else return state
     }
+    return stringResource(label)
+}

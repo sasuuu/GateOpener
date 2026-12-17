@@ -1,5 +1,7 @@
 package com.gateopener.data
 
+import com.gateopener.R
+import com.gateopener.UiText
 import com.gateopener.model.Device
 import com.gateopener.model.DeviceAction
 import com.gateopener.model.DeviceIcon
@@ -22,8 +24,8 @@ import org.junit.Test
 import java.io.IOException
 
 class GateRepositoryTest {
-    private val gate = Device("1", "Wjazd", "cover.driveway", DeviceAction.COVER_OPEN)
-    private val light = Device("2", "Lampa", "light.porch", DeviceAction.LIGHT_ON, DeviceIcon.LIGHT)
+    private val gate = Device("1", "Driveway", "cover.driveway", DeviceAction.COVER_OPEN)
+    private val light = Device("2", "Porch light", "light.porch", DeviceAction.LIGHT_ON, DeviceIcon.LIGHT)
     private val original = Connection("https://home.example", "old-credential")
     private val api = FakeApi()
     private val storage = FakeStorage(StoredSettings(original, listOf(gate)))
@@ -72,8 +74,13 @@ class GateRepositoryTest {
         val result = repo.execute(gate)
         assertEquals("replacement", api.commands.single().first.token)
         assertEquals(gate, api.commands.single().second)
-        assertTrue(result.contains(gate.action.label))
-        assertFalse(result.contains("replacement"))
+        assertEquals(R.string.command_accepted, result.id)
+        assertEquals(2, result.args.size)
+        val action = result.args.first() as UiText
+        assertEquals(gate.action.labelRes, action.id)
+        assertTrue(action.args.isEmpty())
+        assertEquals(gate.name, result.args.last())
+        assertFalse(result.args.contentToString().contains("replacement"))
     }
 
     @Test
@@ -81,7 +88,7 @@ class GateRepositoryTest {
         val repo = repository()
         repo.configure(original.baseUrl, "test-only", save = false)
         assertEquals("test-only", api.tested.single().token)
-        api.onTest = { throw HaException("Odrzucono token") }
+        api.onTest = { throw HaException(R.string.error_invalid_token) }
         expectFailure { repo.configure(original.baseUrl, "invalid", save = true) }
         assertSame(original, storage.current.connection)
         repo.execute(gate)
@@ -111,7 +118,7 @@ class GateRepositoryTest {
     @Test
     fun editsReorderAndDeletionSurviveReload() = runTest {
         val repo = repository()
-        val hidden = gate.copy(name = "Garaż", icon = DeviceIcon.GARAGE, showInAndroidAuto = false)
+        val hidden = gate.copy(name = "Garage", icon = DeviceIcon.GARAGE, showInAndroidAuto = false)
         repo.saveDevice(light)
         repo.saveDevice(hidden)
         assertEquals(listOf(hidden, light), repo.state.value.devices)
@@ -144,6 +151,7 @@ class GateRepositoryTest {
         storage.failWrite = true
         val failure = expectFailure { repo.configure(original.baseUrl, "sensitive-value", save = true) }
         assertFalse(failure.toString().contains("sensitive-value"))
+        assertTrue(failure.uiText.args.isEmpty())
         assertNull(failure.cause)
         expectFailure { repo.remove(gate.id) }
         assertEquals(before, repo.state.value)
@@ -158,6 +166,7 @@ class GateRepositoryTest {
         storage.failRead = true
         val repo = repository()
         assertNotNull(repo.state.value.error)
+        assertTrue(requireNotNull(repo.state.value.error).args.isEmpty())
         assertFalse(repo.state.value.toString().contains(original.token))
         storage.failRead = false
         repo.load()
@@ -190,8 +199,9 @@ class GateRepositoryTest {
     @Test
     fun failuresAndCancellationReleaseTheEntityWithoutRetrying() = runTest {
         val repo = repository()
-        api.onCommand = { throw HaException("Brak potwierdzenia") }
-        assertEquals("Brak potwierdzenia", repo.execute(gate))
+        val failure = HaException(R.string.error_command_unconfirmed)
+        api.onCommand = { throw failure }
+        assertSame(failure.uiText, repo.execute(gate))
         assertTrue(repo.state.value.busy.isEmpty())
         assertEquals(1, api.commands.size)
         api.onCommand = { kotlinx.coroutines.awaitCancellation() }
@@ -243,7 +253,7 @@ class GateRepositoryTest {
     }
 
     private class FakeApi : HomeApi {
-        val entity = HomeEntity("cover.driveway", "Wjazd", "closed")
+        val entity = HomeEntity("cover.driveway", "Driveway", "closed")
         val tested = mutableListOf<Connection>()
         val queried = mutableListOf<Connection>()
         val commands = mutableListOf<Pair<Connection, Device>>()

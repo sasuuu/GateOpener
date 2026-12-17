@@ -1,5 +1,8 @@
 package com.gateopener.data
 
+import androidx.annotation.StringRes
+import com.gateopener.R
+import com.gateopener.UiText
 import com.gateopener.model.Device
 import com.gateopener.model.HomeEntity
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -31,7 +34,9 @@ import kotlin.coroutines.resumeWithException
 @Serializable
 class Connection(val baseUrl: String, val token: String)
 
-class HaException(message: String) : Exception(message)
+class HaException(@StringRes id: Int, vararg args: Any) : Exception() {
+    val uiText = UiText(id, *args)
+}
 
 fun normalizeBaseUrl(input: String): String {
     val text = input.trim()
@@ -43,7 +48,7 @@ fun normalizeBaseUrl(input: String): String {
         url.username.isNotEmpty() || url.password.isNotEmpty() ||
         url.query != null || url.fragment != null
     ) {
-        throw HaException("Podaj adres HTTPS Home Assistant bez danych logowania, parametrów i fragmentu.")
+        throw HaException(R.string.error_invalid_address)
     }
     return url.toString().trimEnd('/')
 }
@@ -88,7 +93,7 @@ class HomeAssistantClient(client: OkHttpClient = OkHttpClient()) : HomeApi {
     override suspend fun execute(connection: Connection, device: Device) {
         val action = device.action
         if (!action.matches(device.entityId)) {
-            throw HaException("Sprawdź encję i przypisaną do niej akcję.")
+            throw HaException(R.string.error_invalid_action)
         }
         val request = connection.request("services/${action.domain}/${action.service}")
             .post(CommandBody(device.entityId))
@@ -99,7 +104,7 @@ class HomeAssistantClient(client: OkHttpClient = OkHttpClient()) : HomeApi {
     private fun Connection.request(path: String): Request.Builder {
         val bearer = token.trim()
         if (bearer.isEmpty() || bearer.any { it !in '!'..'~' }) {
-            throw HaException("Podaj prawidłowy token dostępu Home Assistant.")
+            throw HaException(R.string.error_token_format)
         }
         return Request.Builder()
             .url("${normalizeBaseUrl(baseUrl)}/api/$path")
@@ -127,7 +132,7 @@ class HomeAssistantClient(client: OkHttpClient = OkHttpClient()) : HomeApi {
                         val error = when (e) {
                             is HaException -> e
                             is IOException -> networkError(request, e)
-                            else -> HaException("Nieprawidłowa odpowiedź Home Assistant. Sprawdź adres serwera.")
+                            else -> HaException(R.string.error_invalid_response)
                         }
                         continuation.resumeWithException(error)
                         return
@@ -137,20 +142,20 @@ class HomeAssistantClient(client: OkHttpClient = OkHttpClient()) : HomeApi {
             })
         }
 
-    private fun httpError(code: Int) = HaException(when (code) {
-        in 300..399 -> "Serwer zwrócił przekierowanie. Podaj docelowy adres HTTPS."
-        401 -> "Home Assistant odrzucił token. Sprawdź go w ustawieniach telefonu."
-        403 -> "Brak uprawnień w Home Assistant."
-        404 -> "Nie znaleziono adresu API lub akcji Home Assistant."
-        else -> "Błąd Home Assistant (HTTP $code)."
-    })
+    private fun httpError(code: Int) = when (code) {
+        in 300..399 -> HaException(R.string.error_http_redirect)
+        401 -> HaException(R.string.error_invalid_token)
+        403 -> HaException(R.string.error_access_denied)
+        404 -> HaException(R.string.error_not_found)
+        else -> HaException(R.string.error_http, code)
+    }
 
-    private fun networkError(request: Request, error: IOException) = HaException(when {
-        error is SSLException -> "Nie udało się potwierdzić bezpiecznego połączenia HTTPS."
-        request.method == "POST" -> "Brak potwierdzenia. Sprawdź stan urządzenia przed ponowieniem."
-        error is InterruptedIOException -> "Upłynął czas oczekiwania na odpowiedź Home Assistant."
-        else -> "Nie udało się połączyć z Home Assistant. Sprawdź adres i połączenie z siecią."
-    })
+    private fun networkError(request: Request, error: IOException) = when {
+        error is SSLException -> HaException(R.string.error_tls)
+        request.method == "POST" -> HaException(R.string.error_command_unconfirmed)
+        error is InterruptedIOException -> HaException(R.string.error_timeout)
+        else -> HaException(R.string.error_connection)
+    }
 
     private fun JsonObject.text(key: String) =
         (this[key] as? JsonPrimitive)?.takeIf { it.isString && it.content.isNotBlank() }?.content

@@ -1,5 +1,6 @@
 package com.gateopener.data
 
+import com.gateopener.R
 import com.gateopener.model.Device
 import com.gateopener.model.DeviceAction
 import com.gateopener.model.HomeEntity
@@ -19,6 +20,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -29,7 +31,7 @@ import java.util.concurrent.atomic.AtomicBoolean
 
 class HomeAssistantClientTest {
     private val server = MockWebServer()
-    private val gate = Device("1", "Brama", "cover.driveway", DeviceAction.COVER_OPEN)
+    private val gate = Device("1", "Gate", "cover.driveway", DeviceAction.COVER_OPEN)
     private lateinit var connection: Connection
     private lateinit var http: OkHttpClient
     private lateinit var api: HomeAssistantClient
@@ -83,13 +85,13 @@ class HomeAssistantClientTest {
         server.enqueue(MockResponse().setBody("""
             [
               {"entity_id":"cover.driveway","state":"closed","attributes":{
-                "friendly_name":"Wjazd","device_class":"gate","supported_features":11}},
+                "friendly_name":"Driveway","device_class":"gate","supported_features":11}},
               {"entity_id":"sensor.outside","state":"unavailable","attributes":{"friendly_name":null}}
             ]
         """.trimIndent()))
         assertEquals(
             listOf(
-                HomeEntity("cover.driveway", "Wjazd", "closed", "gate", 11),
+                HomeEntity("cover.driveway", "Driveway", "closed", "gate", 11),
                 HomeEntity("sensor.outside", "sensor.outside", "unavailable")
             ),
             api.entities(connection)
@@ -126,7 +128,8 @@ class HomeAssistantClientTest {
         server.enqueue(MockResponse().setResponseCode(503).setHeader("Retry-After", "0"))
         server.enqueue(MockResponse().setBody("[]"))
         val error = expectFailure { api.execute(connection, gate.copy(action = DeviceAction.COVER_TOGGLE)) }
-        assertTrue(error.message.orEmpty().contains("503"))
+        assertEquals(R.string.error_http, error.uiText.id)
+        assertEquals(503, error.uiText.args.single())
         assertEquals(1, server.requestCount)
         assertEquals("/home/api/services/cover/toggle", server.takeRequest().path)
     }
@@ -145,11 +148,16 @@ class HomeAssistantClientTest {
         server.enqueue(MockResponse().setBody("<html>${connection.token}</html>"))
         server.enqueue(MockResponse().setBody("""{"message":"unrelated service"}"""))
         val unauthorized = expectFailure { api.test(connection) }
-        assertTrue(unauthorized.message.orEmpty().contains("token"))
-        assertFalse(unauthorized.toString().contains(connection.token))
         val invalid = expectFailure { api.entities(connection) }
-        assertFalse(invalid.toString().contains(connection.token))
-        expectFailure { api.test(connection) }
+        val unexpected = expectFailure { api.test(connection) }
+        assertEquals(R.string.error_invalid_token, unauthorized.uiText.id)
+        assertEquals(R.string.error_invalid_response, invalid.uiText.id)
+        assertEquals(R.string.error_invalid_response, unexpected.uiText.id)
+        listOf(unauthorized, invalid, unexpected).forEach { error ->
+            assertTrue(error.uiText.args.isEmpty())
+            assertFalse(error.toString().contains(connection.token))
+            assertNull(error.cause)
+        }
     }
 
     @Test
@@ -157,7 +165,8 @@ class HomeAssistantClientTest {
         server.enqueue(MockResponse().setSocketPolicy(SocketPolicy.NO_RESPONSE))
         val shortTimeout = HomeAssistantClient(http.newBuilder().callTimeout(1, TimeUnit.SECONDS).build())
         val error = expectFailure { shortTimeout.execute(connection, gate) }
-        assertTrue(error.message.orEmpty().contains("Brak potwierdzenia"))
+        assertEquals(R.string.error_command_unconfirmed, error.uiText.id)
+        assertTrue(error.uiText.args.isEmpty())
         assertEquals(1, server.requestCount)
     }
 

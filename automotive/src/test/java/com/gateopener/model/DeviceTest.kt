@@ -6,7 +6,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class DeviceTest {
-    private val cover = HomeEntity("cover.driveway", "Wjazd", "closed", "gate")
+    private val cover = HomeEntity("cover.driveway", "Driveway", "closed", "gate")
 
     @Test
     fun coverActionsRespectSupportedFeaturesAndRequireBothDirectionsForToggle() {
@@ -40,7 +40,7 @@ class DeviceTest {
         checkDomain("script", DeviceIcon.SCRIPT, "turn_on")
         assertEquals(DeviceIcon.GATE, cover.suggestedIcon)
         assertEquals(DeviceIcon.GARAGE, cover.copy(deviceClass = "garage").suggestedIcon)
-        assertTrue(HomeEntity("sensor.outside", "Temperatura", "16").actions.isEmpty())
+        assertTrue(HomeEntity("sensor.outside", "Temperature", "16").actions.isEmpty())
     }
 
     @Test

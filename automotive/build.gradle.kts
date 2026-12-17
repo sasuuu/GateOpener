@@ -14,6 +14,7 @@ android {
         targetSdk = 35
         versionCode = 9
         versionName = "9.0"
+        resourceConfigurations += "en"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

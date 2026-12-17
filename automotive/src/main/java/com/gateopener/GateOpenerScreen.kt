@@ -1,5 +1,6 @@
 package com.gateopener
 
+import androidx.annotation.StringRes
 import androidx.car.app.CarContext
 import androidx.car.app.CarToast
 import androidx.car.app.HostException
@@ -49,20 +50,20 @@ class GateOpenerScreen private constructor(
         val state = repository.state.value
         if (!state.loaded) {
             return GridTemplate.Builder()
-                .setTitle("Urządzenia")
+                .setTitle(carContext.getString(R.string.car_devices))
                 .setHeaderAction(headerAction)
                 .setLoading(true)
                 .build()
         }
         if (state.error != null) {
-            return message("Nie udało się odczytać ustawień. Po zaparkowaniu sprawdź GateOpener na telefonie.")
+            return message(R.string.car_settings_error)
         }
         if (state.baseUrl.isBlank()) {
-            return message("Po zaparkowaniu skonfiguruj połączenie z Home Assistant w GateOpener na telefonie.")
+            return message(R.string.car_connect)
         }
         val devices = state.devices.filter { it.showInAndroidAuto }
         if (devices.isEmpty()) {
-            return message("Po zaparkowaniu wybierz urządzenia do Android Auto w GateOpener na telefonie.")
+            return message(R.string.car_choose_devices)
         }
 
         // Keep navigation within three templates and respect the host's list and grid limits.
@@ -71,12 +72,13 @@ class GateOpenerScreen private constructor(
         }
         if (page == PAGE_SELECTOR && pages.size > 1) return pageSelector(pages)
         val current = pages.getOrNull(page)
-            ?: return message("Lista urządzeń się zmieniła. Wróć do poprzedniego ekranu.")
+            ?: return message(R.string.car_devices_changed)
         val visibleCount = pages.sumOf { it.size }
         val title = when {
-            page > 0 -> "Urządzenia · ${page + 1}/${pages.size}"
-            visibleCount < devices.size -> "Urządzenia · $visibleCount z ${devices.size}"
-            else -> "Urządzenia"
+            page > 0 -> carContext.getString(R.string.car_devices_page, page + 1, pages.size)
+            visibleCount < devices.size ->
+                carContext.getString(R.string.car_devices_visible, visibleCount, devices.size)
+            else -> carContext.getString(R.string.car_devices)
         }
         val items = ItemList.Builder()
         for (device in current) {
@@ -88,7 +90,7 @@ class GateOpenerScreen private constructor(
             .setSingleList(items.build())
         if (page == 0 && pages.size > 1) {
             val more = Action.Builder()
-                .setTitle("Więcej")
+                .setTitle(carContext.getString(R.string.car_more))
                 .setOnClickListener { openPage(if (pages.size == 2) 1 else PAGE_SELECTOR) }
                 .build()
             grid.setActionStrip(ActionStrip.Builder().addAction(more).build())
@@ -101,7 +103,7 @@ class GateOpenerScreen private constructor(
         for (index in 1 until pages.size) {
             items.addItem(
                 Row.Builder()
-                    .setTitle("Strona ${index + 1}")
+                    .setTitle(carContext.getString(R.string.car_page, index + 1))
                     .addText(pages[index].joinToString { it.name })
                     .setOnClickListener { openPage(index) }
                     .build()
@@ -109,7 +111,7 @@ class GateOpenerScreen private constructor(
         }
         return ListTemplate.Builder()
             .setHeaderAction(Action.BACK)
-            .setTitle("Pozostałe urządzenia")
+            .setTitle(carContext.getString(R.string.car_more_devices))
             .setSingleList(items.build())
             .build()
     }
@@ -123,7 +125,7 @@ class GateOpenerScreen private constructor(
     private fun deviceItem(device: Device, busy: Boolean): GridItem {
         val item = GridItem.Builder()
             .setTitle(device.name)
-            .setText(device.action.label)
+            .setText(carContext.getString(device.action.labelRes))
         if (busy) return item.setLoading(true).build()
 
         val icon = IconCompat.createWithResource(carContext, device.icon.drawable)
@@ -133,7 +135,7 @@ class GateOpenerScreen private constructor(
                     if (!lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) return@launch
                     val result = repository.execute(device)
                     if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
-                        CarToast.makeText(carContext, result, CarToast.LENGTH_LONG).show()
+                        CarToast.makeText(carContext, result.resolve(carContext), CarToast.LENGTH_LONG).show()
                     }
                 }
             }
@@ -142,14 +144,14 @@ class GateOpenerScreen private constructor(
 
     // On back navigation the host requires the same template type as before, even
     // when the phone removed a page or disconnected the server in the meantime.
-    private fun message(text: String): Template {
-        val empty = ItemList.Builder().setNoItemsMessage(text).build()
+    private fun message(@StringRes messageRes: Int): Template {
+        val empty = ItemList.Builder().setNoItemsMessage(carContext.getString(messageRes)).build()
         return if (page == PAGE_SELECTOR) {
             ListTemplate.Builder().setHeaderAction(Action.BACK)
-                .setTitle("Pozostałe urządzenia").setSingleList(empty).build()
+                .setTitle(carContext.getString(R.string.car_more_devices)).setSingleList(empty).build()
         } else {
             GridTemplate.Builder().setHeaderAction(headerAction)
-                .setTitle("Urządzenia").setSingleList(empty).build()
+                .setTitle(carContext.getString(R.string.car_devices)).setSingleList(empty).build()
         }
     }
 

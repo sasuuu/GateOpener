@@ -1,5 +1,7 @@
 package com.gateopener.model
 
+import androidx.annotation.DrawableRes
+import androidx.annotation.StringRes
 import com.gateopener.R
 import kotlinx.serialization.Serializable
 
@@ -14,31 +16,31 @@ data class Device(
 )
 
 @Serializable
-enum class DeviceIcon(val drawable: Int, val label: String) {
-    GATE(R.drawable.gate, "Brama"),
-    GARAGE(R.drawable.garage, "Garaż"),
-    LIGHT(R.drawable.bulb, "Światło"),
-    POWER(R.drawable.power, "Zasilanie"),
-    BUTTON(R.drawable.button, "Przycisk"),
-    SCENE(R.drawable.scene, "Scena"),
-    SCRIPT(R.drawable.play, "Skrypt")
+enum class DeviceIcon(@DrawableRes val drawable: Int, @StringRes val labelRes: Int) {
+    GATE(R.drawable.gate, R.string.icon_gate),
+    GARAGE(R.drawable.garage, R.string.icon_garage),
+    LIGHT(R.drawable.bulb, R.string.icon_light),
+    POWER(R.drawable.power, R.string.icon_power),
+    BUTTON(R.drawable.button, R.string.icon_button),
+    SCENE(R.drawable.scene, R.string.icon_scene),
+    SCRIPT(R.drawable.play, R.string.icon_script)
 }
 
 @Serializable
-enum class DeviceAction(val domain: String, val service: String, val label: String) {
-    COVER_OPEN("cover", "open_cover", "Otwórz"),
-    COVER_CLOSE("cover", "close_cover", "Zamknij"),
-    COVER_STOP("cover", "stop_cover", "Zatrzymaj"),
-    COVER_TOGGLE("cover", "toggle", "Przełącz"),
-    SWITCH_ON("switch", "turn_on", "Włącz"),
-    SWITCH_OFF("switch", "turn_off", "Wyłącz"),
-    SWITCH_TOGGLE("switch", "toggle", "Przełącz"),
-    LIGHT_ON("light", "turn_on", "Włącz"),
-    LIGHT_OFF("light", "turn_off", "Wyłącz"),
-    LIGHT_TOGGLE("light", "toggle", "Przełącz"),
-    BUTTON_PRESS("button", "press", "Naciśnij"),
-    SCENE_ON("scene", "turn_on", "Aktywuj"),
-    SCRIPT_ON("script", "turn_on", "Uruchom");
+enum class DeviceAction(val domain: String, val service: String, @StringRes val labelRes: Int) {
+    COVER_OPEN("cover", "open_cover", R.string.action_open),
+    COVER_CLOSE("cover", "close_cover", R.string.action_close),
+    COVER_STOP("cover", "stop_cover", R.string.action_stop),
+    COVER_TOGGLE("cover", "toggle", R.string.action_toggle),
+    SWITCH_ON("switch", "turn_on", R.string.action_turn_on),
+    SWITCH_OFF("switch", "turn_off", R.string.action_turn_off),
+    SWITCH_TOGGLE("switch", "toggle", R.string.action_toggle),
+    LIGHT_ON("light", "turn_on", R.string.action_turn_on),
+    LIGHT_OFF("light", "turn_off", R.string.action_turn_off),
+    LIGHT_TOGGLE("light", "toggle", R.string.action_toggle),
+    BUTTON_PRESS("button", "press", R.string.action_press),
+    SCENE_ON("scene", "turn_on", R.string.action_activate),
+    SCRIPT_ON("script", "turn_on", R.string.action_run);
 
     fun matches(entityId: String) =
         entityId.substringBefore('.') == domain && ENTITY_ID.matches(entityId)

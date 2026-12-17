@@ -42,37 +42,39 @@ import org.junit.runner.RunWith
 @RunWith(AndroidJUnit4::class)
 class GateOpenerScreenTest {
     private val connection = Connection("https://example.test", "test-token")
-    private val gate = Device("1", "Brama", "cover.test", DeviceAction.COVER_OPEN)
-    private val light = Device("2", "Podjazd", "light.test", DeviceAction.LIGHT_ON, DeviceIcon.LIGHT)
+    private val gate = Device("1", "Gate", "cover.test", DeviceAction.COVER_OPEN)
+    private val light = Device("2", "Driveway", "light.test", DeviceAction.LIGHT_ON, DeviceIcon.LIGHT)
     private val api = FakeApi()
 
     @Test
     fun missingConnectionAndNoVisibleDevicesShowDifferentSetupInstructions() =
         withScreen(StoredSettings()) { screen, repository ->
             val setup = (screen.onGetTemplate() as GridTemplate).singleList?.noItemsMessage.toString()
-            assertTrue(setup.contains("Po zaparkowaniu skonfiguruj połączenie"))
+            assertTrue(setup.contains("When parked, connect to Home Assistant"))
 
             repository.configure(connection.baseUrl, connection.token, save = true)
             repository.saveDevice(gate.copy(showInAndroidAuto = false))
             val empty = (screen.onGetTemplate() as GridTemplate).singleList?.noItemsMessage.toString()
-            assertTrue(empty.contains("Po zaparkowaniu wybierz urządzenia"))
+            assertTrue(empty.contains("When parked, choose devices for Android Auto"))
             assertTrue(api.commands.isEmpty())
         }
 
     @Test
     fun gridReflectsVisibilityOrderActionAndIconChangesFromThePhone() =
         withScreen(StoredSettings(connection, listOf(gate, light))) { screen, repository ->
-            assertEquals(listOf("Brama", "Podjazd"), screen.tiles().map { it.title.toString() })
+            assertEquals("Devices", (screen.onGetTemplate() as GridTemplate).title.toString())
+            assertEquals(listOf("Gate", "Driveway"), screen.tiles().map { it.title.toString() })
+            assertEquals("Open", screen.tiles().first().text.toString())
             repository.move(light.id, -1)
             val moved = screen.tiles()
-            assertEquals(listOf("Podjazd", "Brama"), moved.map { it.title.toString() })
-            assertEquals("Włącz", moved.first().text.toString())
+            assertEquals(listOf("Driveway", "Gate"), moved.map { it.title.toString() })
+            assertEquals("Turn on", moved.first().text.toString())
             assertEquals(DeviceIcon.LIGHT.drawable, moved.first().image?.icon?.resId)
 
             repository.saveDevice(light.copy(showInAndroidAuto = false))
             repository.saveDevice(gate.copy(action = DeviceAction.COVER_CLOSE, icon = DeviceIcon.GARAGE))
             val remaining = screen.tiles().single()
-            assertEquals("Zamknij", remaining.text.toString())
+            assertEquals("Close", remaining.text.toString())
             assertEquals(DeviceIcon.GARAGE.drawable, remaining.image?.icon?.resId)
             assertTrue(api.commands.isEmpty())
         }
@@ -81,14 +83,14 @@ class GateOpenerScreenTest {
     fun moreOpensTheSecondGridDirectlyWhenOnlyOnePageRemains() =
         withScreen(settingsWithGates(7)) { screen, _ ->
             val manager = screen.screenManager
-            assertEquals((1..6).map { "Brama $it" }, screen.tiles().map { it.title.toString() })
+            assertEquals((1..6).map { "Gate $it" }, screen.tiles().map { it.title.toString() })
             screen.clickMore()
             val next = manager.top as GateOpenerScreen
             ScreenController(next).moveToState(Lifecycle.State.RESUMED)
             val grid = next.onGetTemplate() as GridTemplate
             assertEquals(Action.BACK, grid.headerAction)
             assertNull(grid.actionStrip)
-            assertEquals("Brama 7", next.tiles().single().title.toString())
+            assertEquals("Gate 7", next.tiles().single().title.toString())
             manager.pop()
             assertSame(screen, manager.top)
             assertTrue(api.commands.isEmpty())
@@ -98,19 +100,19 @@ class GateOpenerScreenTest {
     fun pageSelectorRespectsApiOneLimitsAndBackReturnsThroughTheSelector() =
         withScreen(settingsWithGates(43)) { screen, repository ->
             val manager = screen.screenManager
-            assertTrue((screen.onGetTemplate() as GridTemplate).title.toString().contains("42 z 43"))
+            assertTrue((screen.onGetTemplate() as GridTemplate).title.toString().contains("42 of 43"))
             screen.clickMore()
             val selector = manager.top
             ScreenController(selector).moveToState(Lifecycle.State.RESUMED)
             val list = selector.onGetTemplate() as ListTemplate
             assertEquals(Action.BACK, list.headerAction)
             val rows = requireNotNull(list.singleList).items.map { it as Row }
-            assertEquals((2..7).map { "Strona $it" }, rows.map { it.title.toString() })
+            assertEquals((2..7).map { "Page $it" }, rows.map { it.title.toString() })
             requireNotNull(rows.last().onClickDelegate).sendClick(object : OnDoneCallback {})
 
             val last = manager.top as GateOpenerScreen
             ScreenController(last).moveToState(Lifecycle.State.RESUMED)
-            assertEquals((37..42).map { "Brama $it" }, last.tiles().map { it.title.toString() })
+            assertEquals((37..42).map { "Gate $it" }, last.tiles().map { it.title.toString() })
             repository.disconnect()
             assertNotNull((last.onGetTemplate() as GridTemplate).singleList?.noItemsMessage)
             manager.pop()
@@ -149,12 +151,12 @@ class GateOpenerScreenTest {
 
     private fun settingsWithGates(count: Int) = StoredSettings(
         connection,
-        (1..count).map { gate.copy(id = it.toString(), name = "Brama $it", entityId = "cover.test_$it") }
+        (1..count).map { gate.copy(id = it.toString(), name = "Gate $it", entityId = "cover.test_$it") }
     )
 
     private fun GateOpenerScreen.clickMore() {
         val more = requireNotNull((onGetTemplate() as GridTemplate).actionStrip).actions.single()
-        assertEquals("Więcej", more.title.toString())
+        assertEquals("More", more.title.toString())
         requireNotNull(more.onClickDelegate).sendClick(object : OnDoneCallback {})
     }
 

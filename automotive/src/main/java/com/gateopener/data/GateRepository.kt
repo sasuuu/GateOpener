@@ -1,5 +1,7 @@
 package com.gateopener.data
 
+import com.gateopener.R
+import com.gateopener.UiText
 import com.gateopener.model.Device
 import com.gateopener.model.HomeEntity
 import kotlinx.coroutines.CancellationException
@@ -17,7 +19,7 @@ data class GateState(
     val baseUrl: String = "",
     val devices: List<Device> = emptyList(),
     val busy: Set<String> = emptySet(),
-    val error: String? = null
+    val error: UiText? = null
 )
 
 /** Single writer for both UIs. Credentials never enter the observable UI state. */
@@ -42,7 +44,7 @@ class GateRepository(
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
-            _state.value = GateState(loaded = true, error = "Nie udało się odczytać ustawień z telefonu.")
+            _state.value = GateState(loaded = true, error = UiText(R.string.error_read_settings))
         }
     }
 
@@ -58,7 +60,7 @@ class GateRepository(
         } catch (e: CancellationException) {
             throw e
         } catch (_: Exception) {
-            throw HaException("Nie udało się zapisać ustawień na telefonie.")
+            throw HaException(R.string.error_write_settings)
         }
     }
 
@@ -68,14 +70,14 @@ class GateRepository(
         val changed = current != null && current.baseUrl != normalized
         val candidate = when {
             token.isNotBlank() -> Connection(normalized, token.trim())
-            changed -> throw HaException("Dla innego adresu podaj nowy token.")
-            else -> current ?: throw HaException("Podaj token dostępu.")
+            changed -> throw HaException(R.string.error_new_server_token)
+            else -> current ?: throw HaException(R.string.error_token_required)
         }
-        if (changed && save && !replaceServer) throw HaException("Potwierdź zmianę serwera.")
+        if (changed && save && !replaceServer) throw HaException(R.string.error_confirm_server)
         api.test(candidate)
         if (!save) return
         lock.withLock {
-            if (connection !== current) throw HaException("Ustawienia zmieniły się. Spróbuj ponownie.")
+            if (connection !== current) throw HaException(R.string.error_settings_changed)
             val devices = if (changed) emptyList() else state.value.devices
             persist(StoredSettings(candidate, devices))
         }
@@ -87,14 +89,14 @@ class GateRepository(
         val target = lock.withLock { requireConnection() }
         val entities = api.entities(target)
         lock.withLock {
-            if (connection !== target) throw HaException("Odśwież urządzenia po zmianie połączenia.")
+            if (connection !== target) throw HaException(R.string.error_refresh_devices)
         }
         return entities
     }
 
     suspend fun saveDevice(device: Device) = edit { items ->
         if (device.name.isBlank() || device.name.length > 40 || !device.action.matches(device.entityId)) {
-            throw HaException("Sprawdź nazwę i akcję urządzenia.")
+            throw HaException(R.string.error_invalid_device)
         }
         val index = items.indexOfFirst { it.id == device.id }
         if (index < 0) items.add(device) else items[index] = device
@@ -117,22 +119,22 @@ class GateRepository(
     }
 
     private fun requireConnection() =
-        connection ?: throw HaException("Najpierw skonfiguruj Home Assistant na telefonie.")
+        connection ?: throw HaException(R.string.error_setup_required)
 
-    suspend fun execute(device: Device): String {
+    suspend fun execute(device: Device): UiText {
         val key = device.entityId
         val target = lock.withLock {
-            if (device !in state.value.devices) return "Lista urządzeń się zmieniła."
-            if (key in state.value.busy) return "Polecenie jest już w toku."
-            val active = connection ?: return "Skonfiguruj połączenie na telefonie."
+            if (device !in state.value.devices) return UiText(R.string.error_devices_changed)
+            if (key in state.value.busy) return UiText(R.string.command_pending)
+            val active = connection ?: return UiText(R.string.error_setup_required)
             _state.update { it.copy(busy = it.busy + key) }
             active
         }
         return try {
             api.execute(target, device)
-            "Home Assistant przyjął polecenie „${device.action.label}” dla ${device.name}."
+            UiText(R.string.command_accepted, UiText(device.action.labelRes), device.name)
         } catch (e: HaException) {
-            e.message ?: "Nie udało się potwierdzić polecenia."
+            e.uiText
         } finally {
             _state.update { it.copy(busy = it.busy - key) }
         }

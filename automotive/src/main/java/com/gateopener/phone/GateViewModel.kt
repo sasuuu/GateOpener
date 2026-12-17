@@ -5,6 +5,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.gateopener.R
+import com.gateopener.UiText
 import com.gateopener.data.GateRepository
 import com.gateopener.data.HaException
 import com.gateopener.model.Device
@@ -31,16 +33,16 @@ class GateViewModel(private val repository: GateRepository) : ViewModel() {
         private set
     var loading by mutableStateOf(false)
         private set
-    var catalogError by mutableStateOf<String?>(null)
+    var catalogError by mutableStateOf<UiText?>(null)
         private set
     var working by mutableStateOf(false)
         private set
-    var formError by mutableStateOf<String?>(null)
+    var formError by mutableStateOf<UiText?>(null)
         private set
     var verified by mutableStateOf(false)
         private set
     private var refreshJob: Job? = null
-    private val notifications = Channel<String>(Channel.BUFFERED)
+    private val notifications = Channel<UiText>(Channel.BUFFERED)
     val messages = notifications.receiveAsFlow()
 
     fun navigate(target: Page) {
@@ -71,7 +73,7 @@ class GateViewModel(private val repository: GateRepository) : ViewModel() {
                         .sortedBy { it.name.lowercase() }.associateBy { it.entityId }
                 }
             } catch (e: HaException) {
-                catalogError = e.message
+                catalogError = e.uiText
                 catalog = emptyMap()
             } finally {
                 if (isActive) loading = false
@@ -87,8 +89,8 @@ class GateViewModel(private val repository: GateRepository) : ViewModel() {
             try {
                 block()
             } catch (e: HaException) {
-                if (page == Page.Home) notifications.send(e.message.orEmpty())
-                else formError = e.message
+                if (page == Page.Home) notifications.send(e.uiText)
+                else formError = e.uiText
             } finally {
                 working = false
             }
@@ -101,7 +103,7 @@ class GateViewModel(private val repository: GateRepository) : ViewModel() {
             clearCatalog()
             page = Page.Home
             refresh()
-            notifications.send("Zapisano połączenie")
+            notifications.send(UiText(R.string.connection_saved))
         } else {
             verified = true
         }

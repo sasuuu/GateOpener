@@ -11,6 +11,7 @@ import androidx.car.app.model.ActionStrip
 import androidx.car.app.model.CarIcon
 import androidx.car.app.model.GridItem
 import androidx.car.app.model.GridTemplate
+import androidx.car.app.model.Header
 import androidx.car.app.model.ItemList
 import androidx.car.app.model.ListTemplate
 import androidx.car.app.model.Row
@@ -49,9 +50,7 @@ class GateOpenerScreen private constructor(
     override fun onGetTemplate(): Template {
         val state = repository.state.value
         if (!state.loaded) {
-            return GridTemplate.Builder()
-                .setTitle(carContext.getString(R.string.car_devices))
-                .setHeaderAction(headerAction)
+            return gridBuilder(carContext.getString(R.string.car_devices))
                 .setLoading(true)
                 .build()
         }
@@ -84,18 +83,13 @@ class GateOpenerScreen private constructor(
         for (device in current) {
             items.addItem(deviceItem(device, device.entityId in state.busy))
         }
-        val grid = GridTemplate.Builder()
-            .setTitle(title)
-            .setHeaderAction(headerAction)
-            .setSingleList(items.build())
-        if (page == 0 && pages.size > 1) {
-            val more = Action.Builder()
+        val more = if (page == 0 && pages.size > 1) {
+            Action.Builder()
                 .setTitle(carContext.getString(R.string.car_more))
                 .setOnClickListener { openPage(if (pages.size == 2) 1 else PAGE_SELECTOR) }
                 .build()
-            grid.setActionStrip(ActionStrip.Builder().addAction(more).build())
-        }
-        return grid.build()
+        } else null
+        return gridBuilder(title, more).setSingleList(items.build()).build()
     }
 
     private fun pageSelector(pages: List<List<Device>>): Template {
@@ -109,11 +103,38 @@ class GateOpenerScreen private constructor(
                     .build()
             )
         }
-        return ListTemplate.Builder()
-            .setHeaderAction(Action.BACK)
-            .setTitle(carContext.getString(R.string.car_more_devices))
-            .setSingleList(items.build())
-            .build()
+        return pageList(items.build())
+    }
+
+    private fun header(title: String, more: Action? = null): Header {
+        val builder = Header.Builder().setTitle(title).setStartHeaderAction(headerAction)
+        if (more != null) builder.addEndHeaderAction(more)
+        return builder.build()
+    }
+
+    // Hosts below Car API 7 still need the separate title, navigation action and action strip.
+    @Suppress("DEPRECATION")
+    private fun gridBuilder(title: String, more: Action? = null): GridTemplate.Builder {
+        val grid = GridTemplate.Builder()
+        if (carContext.carAppApiLevel >= CarAppApiLevels.LEVEL_7) {
+            grid.setHeader(header(title, more))
+        } else {
+            grid.setTitle(title).setHeaderAction(headerAction)
+            if (more != null) grid.setActionStrip(ActionStrip.Builder().addAction(more).build())
+        }
+        return grid
+    }
+
+    @Suppress("DEPRECATION")
+    private fun pageList(items: ItemList): ListTemplate {
+        val title = carContext.getString(R.string.car_more_devices)
+        val list = ListTemplate.Builder().setSingleList(items)
+        if (carContext.carAppApiLevel >= CarAppApiLevels.LEVEL_7) {
+            list.setHeader(header(title))
+        } else {
+            list.setTitle(title).setHeaderAction(headerAction)
+        }
+        return list.build()
     }
 
     private fun openPage(index: Int) {
@@ -147,11 +168,9 @@ class GateOpenerScreen private constructor(
     private fun message(@StringRes messageRes: Int): Template {
         val empty = ItemList.Builder().setNoItemsMessage(carContext.getString(messageRes)).build()
         return if (page == PAGE_SELECTOR) {
-            ListTemplate.Builder().setHeaderAction(Action.BACK)
-                .setTitle(carContext.getString(R.string.car_more_devices)).setSingleList(empty).build()
+            pageList(empty)
         } else {
-            GridTemplate.Builder().setHeaderAction(headerAction)
-                .setTitle(carContext.getString(R.string.car_devices)).setSingleList(empty).build()
+            gridBuilder(carContext.getString(R.string.car_devices)).setSingleList(empty).build()
         }
     }
 

@@ -3,6 +3,8 @@ package com.gateopener.phone
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.TextObfuscationMode
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -14,7 +16,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
 import com.gateopener.R
 import com.gateopener.data.normalizeBaseUrl
@@ -23,7 +24,9 @@ import com.gateopener.data.normalizeBaseUrl
 fun SettingsScreen(model: GateViewModel, savedUrl: String) {
     var url by rememberSaveable { mutableStateOf(savedUrl) }
     // Never put this value in saved instance state or load the saved secret back into a text field.
-    var token by remember { mutableStateOf("") }
+    val tokenState = remember { TextFieldState() }
+    val token = tokenState.text.toString()
+    LaunchedEffect(token) { model.resetFeedback() }
     var replace by remember { mutableStateOf(false) }
     var disconnect by remember { mutableStateOf(false) }
     val configured = savedUrl.isNotEmpty()
@@ -52,14 +55,13 @@ fun SettingsScreen(model: GateViewModel, savedUrl: String) {
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri, imeAction = ImeAction.Next)
         )
-        OutlinedTextField(
-            token, { token = it; model.resetFeedback() },
-            Modifier.fillMaxWidth().testTag("token"),
+        OutlinedSecureTextField(
+            state = tokenState,
+            modifier = Modifier.fillMaxWidth().testTag("token"),
             enabled = enabled,
             label = { Text(stringResource(if (configured) R.string.settings_new_token else R.string.settings_token)) },
-            visualTransformation = PasswordVisualTransformation(),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done),
-            singleLine = true
+            textObfuscationMode = TextObfuscationMode.Hidden,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Done)
         )
         val hint = when {
             newServer -> R.string.settings_new_server_hint

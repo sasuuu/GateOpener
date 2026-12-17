@@ -67,15 +67,24 @@ is corrupted, set up the connection and shortcuts again.
 
 ## Build and test
 
-Install Android SDK Platform 36 and a JDK compatible with Android Gradle Plugin 8.9, such as JDK 17.
-For IDE builds, use [Android Studio Meerkat 2024.3.1 Patch 1 or later](https://developer.android.com/studio/releases#api-level-support).
+Install Android SDK Platform 37.2 and Android SDK Build-Tools 36.0.0. GateOpener targets
+Android 16 (API 36) and supports Android 9 (API 28) and later.
 
-From the project directory on Windows, run the following command.
+Use [Android Studio with Android Gradle Plugin 9.5 support](https://developer.android.com/studio/releases).
+The Gradle wrapper runs Gradle 9.6.1 and `gradle/gradle-daemon-jvm.properties` selects JDK 25.
+Android Studio Rabbit 3 includes a compatible JDK. Java and Kotlin both compile to JVM 17 bytecode.
+AGP provides Kotlin support, and the Compose and serialization plugins use the same
+Kotlin version in `gradle/libs.versions.toml`.
+
+For command-line builds, set `JAVA_HOME` to your JDK 25 directory. From the project
+directory on Windows, run the following commands.
 
 ```powershell
-.\gradlew.bat testDebugUnitTest lintDebug assembleDebug assembleRelease :automotive:bundleRelease
+.\gradlew.bat --version
+.\gradlew.bat test lintDebug lintRelease assembleDebug assembleRelease :automotive:bundleRelease
 ```
 
+The `test` task runs the unit tests for both debug and release.
 The debug APK is written to `automotive/build/outputs/apk/debug/automotive-debug.apk`.
 The command also builds an unsigned release APK and an unsigned Android App Bundle at
 `automotive/build/outputs/bundle/release/automotive-release.aab`.

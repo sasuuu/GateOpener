@@ -89,7 +89,7 @@ fun DeviceEditor(model: GateViewModel, original: Device?) {
         if (entity != null && action !in actions) ErrorText(stringResource(R.string.choose_supported_action))
         Text(stringResource(R.string.device_icon, stringResource(icon.labelRes)), fontWeight = FontWeight.Bold)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
-            DeviceIcon.values().forEach { option ->
+            DeviceIcon.entries.forEach { option ->
                 FilledIconToggleButton(icon == option, { icon = option }) {
                     Icon(painterResource(option.drawable), stringResource(option.labelRes))
                 }

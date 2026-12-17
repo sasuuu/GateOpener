@@ -1,5 +1,6 @@
-# Gradle files
+# Gradle and Kotlin caches
 .gradle/
+.kotlin/
 build/
 
 # Local configuration files

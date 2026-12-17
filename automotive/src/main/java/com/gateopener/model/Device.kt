@@ -58,7 +58,7 @@ data class HomeEntity(
     val supportedFeatures: Int? = null
 ) {
     val actions: List<DeviceAction>
-        get() = DeviceAction.values().filter { action ->
+        get() = DeviceAction.entries.filter { action ->
             if (!action.matches(entityId)) return@filter false
             // HA CoverEntityFeature flags. Older integrations can omit the attribute.
             val flags = supportedFeatures ?: return@filter true

@@ -125,7 +125,7 @@ class HomeAssistantClient(client: OkHttpClient = OkHttpClient()) : HomeApi {
                     val result = try {
                         response.use {
                             if (!it.isSuccessful) throw httpError(it.code)
-                            parse(Json.parseToJsonElement(it.body?.string().orEmpty()))
+                            parse(Json.parseToJsonElement(it.body.string()))
                         }
                     } catch (e: Exception) {
                         // Never expose the response, URL or the underlying exception to the UI.
